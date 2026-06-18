@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="theme-color" content="#f5f5f7"/>
+<title>Driver Tracker</title>
+<style>
+/* ── Variables ─────────────────────────────────────────── */
+:root {
+  --bg:       #f5f5f7;
+  --card:     #ffffff;
+  --border:   #e5e5ea;
+  --surface:  #f2f2f7;
+  --text:     #1c1c1e;
+  --text2:    #6c6c70;
+  --text3:    #aeaeb2;
+  --blue:     #1a6fbe;
+  --blue-bg:  #e8f1fb;
+  --blue-dk:  #0c447c;
+  --amber:    #b96a00;
+  --amber-bg: #fdf0d8;
+  --green:    #2e7d32;
+  --green-bg: #e8f5e9;
+  --red:      #c0392b;
+  --red-bg:   #fdecea;
+  --tap:      48px;
+  --r:        14px;
+}
+
+/* ── Reset ─────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box; margin: 0; padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg); color: var(--text); font-size: 16px;
+  line-height: 1.4; -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* ── Shell ─────────────────────────────────────────────── */
+#root { max-width: 430px; margin: 0 auto; min-height: 100vh; }
+.screen { display: none; padding: 0 16px calc(env(safe-area-inset-bottom,0px) + 88px); }
+.screen.active { display: block; }
+.page-top { padding-top: 20px; }
+
+/* ── Header ────────────────────────────────────────────── */
+.header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.header-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: var(--blue-bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.header-title { font-size: 17px; font-weight: 700; }
+.header-sub   { font-size: 13px; color: var(--text3); margin-top: 1px; }
+.header-gear  {
+  margin-left: auto; width: var(--tap); height: var(--tap);
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; font-size: 20px;
+  color: var(--text3); cursor: pointer; border-radius: 50%;
+}
+.header-gear:active { background: var(--surface); }
+
+/* ── Tabs ──────────────────────────────────────────────── */
+.tabs {
+  display: flex; gap: 4px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px; margin-bottom: 20px;
+}
+.tab {
+  flex: 1; padding: 8px 4px; text-align: center;
+  font-size: 13px; font-weight: 600; color: var(--text2);
+  border-radius: 9px; cursor: pointer; border: none; background: none;
+  -webkit-user-select: none; user-select: none;
+  transition: background .15s, color .15s;
+}
+.tab.on { background: var(--blue); color: #fff; }
+
+/* ── Section label ─────────────────────────────────────── */
+.slabel {
+  font-size: 11px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .08em;
+  margin-bottom: 10px; padding-left: 2px;
+}
+
+/* ── Cards ─────────────────────────────────────────────── */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); margin-bottom: 12px;
+}
+.card-row {
+  display: flex; align-items: center;
+  padding: 14px 16px; gap: 12px;
+  border-bottom: 1px solid var(--surface);
+}
+.card-row:last-child { border-bottom: none; }
+
+/* ── Type buttons ──────────────────────────────────────── */
+.type-grid {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 8px; margin-bottom: 18px;
+}
+.type-btn {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px; padding: 14px 6px 12px;
+  background: var(--surface); border: 2px solid transparent;
+  border-radius: var(--r); cursor: pointer;
+  font-size: 12px; font-weight: 600; color: var(--text2);
+  transition: all .15s;
+}
+.type-btn .ticon { font-size: 22px; line-height: 1; }
+.type-btn.sel-hours   { background: var(--blue-bg);  border-color: var(--blue);  color: var(--blue-dk); }
+.type-btn.sel-advance { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.type-btn.sel-trip    { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+.type-btn:active      { opacity: .7; }
+
+/* ── Date row ──────────────────────────────────────────── */
+.date-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 14px;
+  margin-bottom: 18px; cursor: pointer; position: relative;
+  min-height: var(--tap);
+}
+.date-row input[type=date] {
+  position: absolute; inset: 0; opacity: 0;
+  cursor: pointer; width: 100%; height: 100%;
+}
+.date-main { font-size: 15px; font-weight: 600; color: var(--text); }
+.date-sub  { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.date-edit { font-size: 13px; color: var(--blue); font-weight: 600; }
+
+/* ── Time cards ────────────────────────────────────────── */
+.time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+.time-card {
+  position: relative; overflow: hidden;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--r); padding: 12px 14px 10px; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.time-card:focus-within { border-color: var(--blue); background: var(--blue-bg); }
+.tc-label {
+  font-size: 10px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .07em; margin-bottom: 5px;
+}
+.time-card:focus-within .tc-label { color: var(--blue); }
+.tc-value {
+  font-size: 30px; font-weight: 700; color: var(--text);
+  letter-spacing: -.5px; line-height: 1;
+}
+.time-card:focus-within .tc-value { color: var(--blue-dk); }
+.tc-ampm { font-size: 12px; font-weight: 600; color: var(--text2); margin-top: 3px; }
+.time-card input[type=time] {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer; font-size: 0; -webkit-appearance: none;
+}
+
+/* ── Duration ──────────────────────────────────────────── */
+.dur-row { display: flex; align-items: center; min-height: 34px; margin: 8px 0 16px; }
+.dur-pill {
+  display: none; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 600;
+  padding: 5px 13px; border-radius: 20px;
+}
+.dur-pill.blue  { background: var(--blue-bg);  color: var(--blue-dk); }
+.dur-pill.green { background: var(--green-bg); color: var(--green); }
+.dur-hint { font-size: 12px; color: var(--text3); }
+
+/* ── Form fields ───────────────────────────────────────── */
+.field { margin-bottom: 14px; }
+.field input[type=text],
+.field input[type=number] {
+  width: 100%; height: var(--tap); padding: 0 14px; font-size: 16px;
+  background: var(--surface); color: var(--text);
+  border: 1.5px solid var(--border); border-radius: 12px;
+  outline: none; -webkit-appearance: none; appearance: none;
+}
+.field input:focus { border-color: var(--blue); background: #fff; }
+
+/* ── Buttons ───────────────────────────────────────────── */
+.btn-save {
+  display: block; width: 100%; height: var(--tap);
+  font-size: 16px; font-weight: 700;
+  color: #fff; border: none; border-radius: 12px; cursor: pointer;
+  margin-top: 4px; letter-spacing: .01em;
+}
+.btn-save:active { opacity: .85; }
+.btn-blue   { background: var(--blue); }
+.btn-amber  { background: var(--amber); }
+.btn-green  { background: var(--green); }
+.btn-danger {
+  display: block; width: 100%; height: var(--tap);
+  font-size: 15px; font-weight: 600;
+  color: var(--red); background: var(--red-bg);
+  border: 1.5px solid #f5c6c6; border-radius: 12px; cursor: pointer;
+}
+.btn-danger:active { opacity: .8; }
+
+/* ── Chips ─────────────────────────────────────────────── */
+.chips {
+  display: flex; gap: 6px; margin-bottom: 14px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0; padding: 7px 16px;
+  font-size: 13px; font-weight: 600;
+  border-radius: 20px; border: 1.5px solid var(--border);
+  background: var(--card); color: var(--text2);
+  cursor: pointer; white-space: nowrap;
+}
+.chip.on { background: var(--text); color: #fff; border-color: var(--text); }
+
+/* ── Metrics ───────────────────────────────────────────── */
+.metric-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 16px; }
+.metric {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 14px 10px 12px; text-align: center;
+}
+.metric-val  { font-size: 24px; font-weight: 800; color: var(--text); line-height: 1; }
+.metric-unit { font-size: 11px; color: var(--text2); margin-top: 4px; }
+.metric-lbl  { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ── Entry list ────────────────────────────────────────── */
+.day-group  { margin-bottom: 10px; }
+.day-label  {
+  font-size: 11px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .07em;
+  padding: 0 2px; margin-bottom: 6px;
+}
+.entry {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--surface);
+}
+.entry:last-child { border-bottom: none; }
+.e-dot {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.e-body   { flex: 1; min-width: 0; }
+.e-desc   { font-size: 14px; font-weight: 600; color: var(--text); }
+.e-time   { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.e-val    { font-size: 15px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.del-btn  {
+  width: 36px; height: 36px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; cursor: pointer;
+  font-size: 16px; color: var(--text3); border-radius: 50%;
+}
+.del-btn:active { background: var(--red-bg); color: var(--red); }
+.tag {
+  display: inline-block; font-size: 10px; font-weight: 700;
+  padding: 2px 7px; border-radius: 8px; margin-left: 5px;
+  vertical-align: middle;
+}
+.tag-hours   { background: var(--blue-bg);  color: var(--blue-dk); }
+.tag-advance { background: var(--amber-bg); color: var(--amber); }
+.tag-trip    { background: var(--green-bg); color: var(--green); }
+
+/* ── Empty state ───────────────────────────────────────── */
+.empty {
+  text-align: center; padding: 40px 20px;
+  color: var(--text3); font-size: 14px; line-height: 1.7;
+}
+.empty-icon { font-size: 36px; display: block; margin-bottom: 10px; }
+
+/* ── Settings ──────────────────────────────────────────── */
+.back-header  { display: flex; align-items: center; gap: 4px; margin-bottom: 24px; }
+.back-btn     {
+  width: var(--tap); height: var(--tap); display: flex;
+  align-items: center; justify-content: center;
+  background: none; border: none; cursor: pointer;
+  font-size: 26px; color: var(--blue); border-radius: 50%;
+  margin-left: -10px; line-height: 1;
+}
+.back-btn:active { background: var(--surface); }
+.back-title   { font-size: 18px; font-weight: 700; }
+.s-icon       {
+  width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.name-input   {
+  width: 100%; border: none; background: transparent;
+  font-size: 16px; color: var(--text); outline: none; padding: 0;
+}
+
+/* ── Toast ─────────────────────────────────────────────── */
+#toast {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom,0px) + 80px);
+  left: 50%; transform: translateX(-50%) translateY(10px);
+  background: #1c1c1e; color: #fff;
+  font-size: 14px; font-weight: 500;
+  padding: 10px 20px; border-radius: 20px;
+  pointer-events: none; white-space: nowrap; z-index: 9999;
+  opacity: 0; transition: opacity .2s, transform .2s;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="root">
+<div id="toast"></div>
+
+<!-- ═══ LOG ═══════════════════════════════════════════════ -->
+<div class="screen active" id="sc-log">
+<div class="page-top">
+
+  <div class="header">
+    <div class="header-avatar">🚗</div>
+    <div>
+      <div class="header-title">Driver Tracker</div>
+      <div class="header-sub" id="hdr-driver">My Driver</div>
+    </div>
+    <button class="header-gear" onclick="goTo('sett')">⚙</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="goTo('log')">Log</button>
+    <button class="tab"    onclick="goTo('hist')">History</button>
+    <button class="tab"    onclick="goTo('sum')">Summary</button>
+  </div>
+
+  <!-- Type picker -->
+  <div class="slabel">What are you logging?</div>
+  <div class="type-grid">
+    <button class="type-btn sel-hours" id="tb-hours"   onclick="setType('hours')">
+      <span class="ticon">🕐</span>Hours
+    </button>
+    <button class="type-btn" id="tb-advance" onclick="setType('advance')">
+      <span class="ticon">💵</span>Advance
+    </button>
+    <button class="type-btn" id="tb-trip"    onclick="setType('trip')">
+      <span class="ticon">🗺</span>Trip
+    </button>
+  </div>
+
+  <!-- Date picker -->
+  <div class="date-row">
+    <div>
+      <div class="date-main" id="date-friendly">Today</div>
+      <div class="date-sub"  id="date-full">—</div>
+    </div>
+    <div class="date-edit">Change</div>
+    <input type="date" id="edate" oninput="onDateChange()" onchange="onDateChange()"/>
+  </div>
+
+  <!-- ── HOURS ── -->
+  <div id="fld-hours">
+    <div class="slabel">Time</div>
+    <div class="time-row">
+      <div class="time-card">
+        <div class="tc-label">Start</div>
+        <div class="tc-value" id="hstart-val">8:00</div>
+        <div class="tc-ampm"  id="hstart-ap">AM</div>
+        <input type="time" id="hstart" value="08:00"
+               oninput="onTimeChange()" onchange="onTimeChange()"/>
+      </div>
+      <div class="time-card">
+        <div class="tc-label">End</div>
+        <div class="tc-value" id="hend-val">6:30</div>
+        <div class="tc-ampm"  id="hend-ap">PM</div>
+        <input type="time" id="hend" value="18:30"
+               oninput="onTimeChange()" onchange="onTimeChange()"/>
+      </div>
+    </div>
+    <div class="dur-row">
+      <span class="dur-pill blue" id="hdur-pill">⏱ <span id="hdur-txt"></span></span>
+      <span class="dur-hint"      id="hdur-hint">Tap a card to change time</span>
+    </div>
+    <div class="slabel">Note</div>
+    <div class="field">
+      <input type="text" id="note-h" placeholder="e.g. office run, airport drop (optional)"/>
+    </div>
+    <button class="btn-save btn-blue" onclick="addEntry()">Save hours</button>
+  </div>
+
+  <!-- ── ADVANCE ── -->
+  <div id="fld-advance" style="display:none">
+    <div class="slabel">Amount</div>
+    <div class="field">
+      <input type="number" id="adv-amt" placeholder="₹ Amount" min="0" inputmode="decimal"/>
+    </div>
+    <div class="slabel">Reason</div>
+    <div class="field">
+      <input type="text" id="adv-note" placeholder="e.g. fuel advance, personal (optional)"/>
+    </div>
+    <button class="btn-save btn-amber" onclick="addEntry()">Save advance</button>
+  </div>
+
+  <!-- ── TRIP ── -->
+  <div id="fld-trip" style="display:none">
+    <div class="slabel">Time &nbsp;<span style="font-weight:500;color:var(--text3);font-size:10px;text-transform:none;letter-spacing:0">(optional)</span></div>
+    <div class="time-row">
+      <div class="time-card">
+        <div class="tc-label">Start</div>
+        <div class="tc-value" id="tstart-val">8:00</div>
+        <div class="tc-ampm"  id="tstart-ap">AM</div>
+        <input type="time" id="tstart" value="08:00"
+               oninput="onTripTimeChange()" onchange="onTripTimeChange()"/>
+      </div>
+      <div class="time-card">
+        <div class="tc-label">End</div>
+        <div class="tc-value" id="tend-val">6:30</div>
+        <div class="tc-ampm"  id="tend-ap">PM</div>
+        <input type="time" id="tend" value="18:30"
+               oninput="onTripTimeChange()" onchange="onTripTimeChange()"/>
+      </div>
+    </div>
+    <div class="dur-row">
+      <span class="dur-pill green" id="tdur-pill">⏱ <span id="tdur-txt"></span></span>
+    </div>
+    <div class="slabel">Where to?</div>
+    <div class="field">
+      <input type="text" id="trip-desc" placeholder="e.g. Airport, Coimbatore outstation"/>
+    </div>
+    <div class="slabel">Extra pay</div>
+    <div class="field">
+      <input type="number" id="trip-pay" placeholder="₹ Extra amount (optional)" min="0" inputmode="decimal"/>
+    </div>
+    <button class="btn-save btn-green" onclick="addEntry()">Save trip</button>
+  </div>
+
+</div>
+</div><!-- sc-log -->
+
+<!-- ═══ HISTORY ════════════════════════════════════════════ -->
+<div class="screen" id="sc-hist">
+<div class="page-top">
+  <div class="tabs">
+    <button class="tab"    onclick="goTo('log')">Log</button>
+    <button class="tab on" onclick="goTo('hist')">History</button>
+    <button class="tab"    onclick="goTo('sum')">Summary</button>
+  </div>
+  <div class="chips">
+    <button class="chip on" id="hf-all"     onclick="fH('all')">All</button>
+    <button class="chip"    id="hf-hours"   onclick="fH('hours')">Hours</button>
+    <button class="chip"    id="hf-advance" onclick="fH('advance')">Advances</button>
+    <button class="chip"    id="hf-trip"    onclick="fH('trip')">Trips</button>
+  </div>
+  <div id="hlist"></div>
+</div>
+</div>
+
+<!-- ═══ SUMMARY ════════════════════════════════════════════ -->
+<div class="screen" id="sc-sum">
+<div class="page-top">
+  <div class="tabs">
+    <button class="tab"    onclick="goTo('log')">Log</button>
+    <button class="tab"    onclick="goTo('hist')">History</button>
+    <button class="tab on" onclick="goTo('sum')">Summary</button>
+  </div>
+  <div class="chips">
+    <button class="chip on" id="pb-week"  onclick="sP('week')">This week</button>
+    <button class="chip"    id="pb-month" onclick="sP('month')">This month</button>
+    <button class="chip"    id="pb-all"   onclick="sP('all')">All time</button>
+  </div>
+  <div class="metric-grid">
+    <div class="metric">
+      <div class="metric-val"  id="sh">0</div>
+      <div class="metric-unit" id="sh-unit">hrs</div>
+      <div class="metric-lbl">Hours</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val"  id="sa">₹0</div>
+      <div class="metric-unit">total</div>
+      <div class="metric-lbl">Advances</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val"  id="st">0</div>
+      <div class="metric-unit">trips</div>
+      <div class="metric-lbl">Extra</div>
+    </div>
+  </div>
+  <div class="slabel">Entries this period</div>
+  <div id="slist"></div>
+</div>
+</div>
+
+<!-- ═══ SETTINGS ═══════════════════════════════════════════ -->
+<div class="screen" id="sc-sett">
+<div class="page-top">
+  <div class="back-header">
+    <button class="back-btn" onclick="goTo('log')">‹</button>
+    <span class="back-title">Settings</span>
+  </div>
+
+  <div class="slabel">Driver</div>
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-row">
+      <div class="s-icon" style="background:var(--blue-bg)">👤</div>
+      <div style="flex:1">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">Driver name</div>
+        <input class="name-input" id="dname-inp" placeholder="e.g. Ravi Kumar"/>
+      </div>
+    </div>
+    <div style="padding:12px 16px;border-top:1px solid var(--surface)">
+      <button class="btn-save btn-blue" onclick="saveSett()">Save name</button>
+    </div>
+  </div>
+
+  <div class="slabel">Data</div>
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-row">
+      <div class="s-icon" style="background:var(--surface)">📋</div>
+      <div style="font-size:15px;font-weight:500" id="data-count">0 entries saved</div>
+    </div>
+  </div>
+
+  <button class="btn-danger" onclick="clearAll()">🗑&nbsp; Clear all data</button>
+</div>
+</div>
+
+</div><!-- #root -->
+
+<script>
+// ── State ────────────────────────────────────────────────────
+let S   = { entries: [], driverName: 'My Driver' };
+let hf  = 'all';
+let per = 'week';
+let currentType = 'hours';
+
+const TYPE_LABEL = { hours: 'Hours', advance: 'Advance', trip: 'Trip' };
+
+// ── Persistence ──────────────────────────────────────────────
+function load() {
+  try { const r = localStorage.getItem('dtv9'); if (r) S = JSON.parse(r); } catch(e) {}
+  document.getElementById('edate').value = todayISO();
+  document.getElementById('dname-inp').value = S.driverName;
+  document.getElementById('hdr-driver').textContent = S.driverName;
+  onDateChange();
+  // Initialise all time card displays from their input values
+  refreshCard('hstart', 'hstart-val', 'hstart-ap');
+  refreshCard('hend',   'hend-val',   'hend-ap');
+  refreshCard('tstart', 'tstart-val', 'tstart-ap');
+  refreshCard('tend',   'tend-val',   'tend-ap');
+  onTimeChange();
+  onTripTimeChange();
+}
+function persist() {
+  try { localStorage.setItem('dtv9', JSON.stringify(S)); } catch(e) {}
+}
+function todayISO() {
+  return new Date().toISOString().split('T')[0];
+}
+
+// ── Toast ────────────────────────────────────────────────────
+let _tt;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ── Navigation ───────────────────────────────────────────────
+const SCREENS = ['log', 'hist', 'sum', 'sett'];
+function goTo(sc) {
+  SCREENS.forEach(s =>
+    document.getElementById('sc-' + s).classList.toggle('active', s === sc)
+  );
+  if (sc === 'hist') { updateDataCount(); rH(); }
+  if (sc === 'sum')  rS();
+  if (sc === 'sett') updateDataCount();
+  window.scrollTo(0, 0);
+}
+
+// ── Type switcher ────────────────────────────────────────────
+function setType(t) {
+  currentType = t;
+  ['hours', 'advance', 'trip'].forEach(x => {
+    document.getElementById('tb-' + x).className =
+      'type-btn' + (x === t ? ' sel-' + x : '');
+  });
+  document.getElementById('fld-hours').style.display   = t === 'hours'   ? 'block' : 'none';
+  document.getElementById('fld-advance').style.display = t === 'advance' ? 'block' : 'none';
+  document.getElementById('fld-trip').style.display    = t === 'trip'    ? 'block' : 'none';
+}
+
+// ── Date ─────────────────────────────────────────────────────
+function onDateChange() {
+  const val = document.getElementById('edate').value;
+  if (!val) return;
+  const d     = new Date(val + 'T00:00:00');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const yday  = new Date(today); yday.setDate(today.getDate() - 1);
+  const friendly =
+    d.getTime() === today.getTime() ? 'Today' :
+    d.getTime() === yday.getTime()  ? 'Yesterday' :
+    d.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' });
+  const full = d.toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' });
+  document.getElementById('date-friendly').textContent = friendly;
+  document.getElementById('date-full').textContent     = full;
+}
+
+// ── Time card helpers ────────────────────────────────────────
+function refreshCard(inputId, valId, apId) {
+  const v = document.getElementById(inputId).value;
+  if (!v) return;
+  const [h, m] = v.split(':').map(Number);
+  document.getElementById(valId).textContent = (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m;
+  document.getElementById(apId).textContent  = h >= 12 ? 'PM' : 'AM';
+}
+
+function t2m(v) {
+  const [h, m] = v.split(':').map(Number);
+  return h * 60 + m;
+}
+function m2s(mins) {
+  if (mins < 0) mins += 1440;
+  const h = Math.floor(mins / 60), m = mins % 60;
+  if (h > 0 && m > 0) return h + 'h ' + m + 'm';
+  if (h > 0) return h + 'h';
+  return m + 'm';
+}
+function m2d(mins) {
+  if (mins < 0) mins += 1440;
+  return parseFloat((Math.floor(mins / 60) + (mins % 60) / 60).toFixed(2));
+}
+
+function onTimeChange() {
+  refreshCard('hstart', 'hstart-val', 'hstart-ap');
+  refreshCard('hend',   'hend-val',   'hend-ap');
+  const s    = document.getElementById('hstart').value;
+  const e    = document.getElementById('hend').value;
+  const pill = document.getElementById('hdur-pill');
+  const hint = document.getElementById('hdur-hint');
+  if (s && e) {
+    let d = t2m(e) - t2m(s);
+    if (d <= 0) d += 1440;
+    document.getElementById('hdur-txt').textContent = m2s(d);
+    pill.style.display = 'inline-flex';
+    hint.style.display = 'none';
+  } else {
+    pill.style.display = 'none';
+    hint.style.display = 'inline';
+  }
+}
+
+function onTripTimeChange() {
+  refreshCard('tstart', 'tstart-val', 'tstart-ap');
+  refreshCard('tend',   'tend-val',   'tend-ap');
+  const s    = document.getElementById('tstart').value;
+  const e    = document.getElementById('tend').value;
+  const pill = document.getElementById('tdur-pill');
+  if (s && e) {
+    let d = t2m(e) - t2m(s);
+    if (d <= 0) d += 1440;
+    document.getElementById('tdur-txt').textContent = m2s(d);
+    pill.style.display = 'inline-flex';
+  } else {
+    pill.style.display = 'none';
+  }
+}
+
+// ── Add entry ────────────────────────────────────────────────
+function addEntry() {
+  const type = currentType;
+  const date = document.getElementById('edate').value;
+  if (!date) { toast('Please select a date'); return; }
+
+  const entry = { id: Date.now(), type, date };
+
+  if (type === 'hours') {
+    const s = document.getElementById('hstart').value;
+    const e = document.getElementById('hend').value;
+    if (!s || !e) { toast('Please set start and end times'); return; }
+    let d = t2m(e) - t2m(s);
+    if (d <= 0) d += 1440;
+    entry.startTime = s;
+    entry.endTime   = e;
+    entry.hours     = m2d(d);
+    entry.note      = document.getElementById('note-h').value.trim();
+    document.getElementById('hstart').value = '08:00';
+    document.getElementById('hend').value   = '18:30';
+    document.getElementById('note-h').value = '';
+    onTimeChange();
+
+  } else if (type === 'advance') {
+    const a = parseFloat(document.getElementById('adv-amt').value);
+    if (!a || a <= 0) { toast('Enter a valid amount'); return; }
+    entry.amount = a;
+    entry.note   = document.getElementById('adv-note').value.trim();
+    document.getElementById('adv-amt').value  = '';
+    document.getElementById('adv-note').value = '';
+
+  } else {
+    const desc = document.getElementById('trip-desc').value.trim();
+    if (!desc) { toast('Enter where the trip was to'); return; }
+    entry.description = desc;
+    entry.pay = parseFloat(document.getElementById('trip-pay').value) || 0;
+    const s = document.getElementById('tstart').value;
+    const e = document.getElementById('tend').value;
+    if (s && e) {
+      entry.startTime = s;
+      entry.endTime   = e;
+      let d = t2m(e) - t2m(s);
+      if (d <= 0) d += 1440;
+      entry.durationStr = m2s(d);
+    }
+    document.getElementById('tstart').value    = '08:00';
+    document.getElementById('tend').value      = '18:30';
+    document.getElementById('trip-desc').value = '';
+    document.getElementById('trip-pay').value  = '';
+    onTripTimeChange();
+  }
+
+  // Dismiss keyboard
+  if (document.activeElement) document.activeElement.blur();
+  S.entries.unshift(entry);
+  persist();
+  toast(TYPE_LABEL[type] + ' saved ✓');
+}
+
+// ── Delete ───────────────────────────────────────────────────
+function delE(id) {
+  if (!confirm('Remove this entry?')) return;
+  S.entries = S.entries.filter(e => e.id !== id);
+  persist();
+  rH();
+  // Refresh summary only if it's active
+  if (document.getElementById('sc-sum').classList.contains('active')) rS();
+}
+
+// ── Formatting ───────────────────────────────────────────────
+function f12(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h >= 12 ? 'PM' : 'AM');
+}
+function fDate(d) {
+  return new Date(d + 'T00:00:00').toLocaleDateString('en-IN',
+    { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function friendlyDate(d) {
+  const dt    = new Date(d + 'T00:00:00');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const yday  = new Date(today); yday.setDate(today.getDate() - 1);
+  if (dt.getTime() === today.getTime()) return 'Today';
+  if (dt.getTime() === yday.getTime())  return 'Yesterday';
+  return dt.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' });
+}
+
+// ── Entry HTML ───────────────────────────────────────────────
+function eHTML(e) {
+  const dot = { hours: '🕐', advance: '💵', trip: '🗺' };
+  const bg  = { hours: 'var(--blue-bg)', advance: 'var(--amber-bg)', trip: 'var(--green-bg)' };
+  const col = { hours: 'var(--blue)',    advance: 'var(--amber)',    trip: 'var(--green)' };
+  let desc = '', val = '', sub = '';
+
+  if (e.type === 'hours') {
+    desc = e.note || 'Hours worked';
+    const h = Math.floor(e.hours), m = Math.round((e.hours - h) * 60);
+    val  = m2s(h * 60 + m);
+    sub  = (e.startTime && e.endTime) ? f12(e.startTime) + ' – ' + f12(e.endTime) : '';
+  } else if (e.type === 'advance') {
+    desc = e.note || 'Advance given';
+    val  = '₹' + e.amount.toLocaleString('en-IN');
+  } else {
+    desc = e.description;
+    val  = e.pay > 0 ? '₹' + e.pay.toLocaleString('en-IN') : '—';
+    sub  = (e.startTime && e.endTime)
+         ? f12(e.startTime) + ' – ' + f12(e.endTime) + (e.durationStr ? ' · ' + e.durationStr : '')
+         : '';
+  }
+
+  return `<div class="entry">
+    <div class="e-dot" style="background:${bg[e.type]}">${dot[e.type]}</div>
+    <div class="e-body">
+      <div class="e-desc">${desc}<span class="tag tag-${e.type}">${e.type}</span></div>
+      ${sub ? `<div class="e-time">${sub}</div>` : ''}
+    </div>
+    <div class="e-val" style="color:${col[e.type]}">${val}</div>
+    <button class="del-btn" onclick="delE(${e.id})">✕</button>
+  </div>`;
+}
+
+// ── Grouped list HTML ────────────────────────────────────────
+function groupedHTML(entries) {
+  if (!entries.length) return '';
+  const groups = {};
+  entries.forEach(e => { (groups[e.date] = groups[e.date] || []).push(e); });
+  return Object.keys(groups)
+    .sort((a, b) => b.localeCompare(a))
+    .map(date => `
+      <div class="day-group">
+        <div class="day-label">${friendlyDate(date)} &nbsp;·&nbsp; ${fDate(date)}</div>
+        <div class="card" style="padding:0">${groups[date].map(eHTML).join('')}</div>
+      </div>`)
+    .join('');
+}
+
+// ── History ──────────────────────────────────────────────────
+function fH(f) {
+  hf = f;
+  ['all', 'hours', 'advance', 'trip'].forEach(x =>
+    document.getElementById('hf-' + x).className = 'chip' + (x === f ? ' on' : '')
+  );
+  rH();
+}
+function rH() {
+  const fl = hf === 'all' ? S.entries : S.entries.filter(e => e.type === hf);
+  document.getElementById('hlist').innerHTML = fl.length
+    ? groupedHTML(fl)
+    : '<div class="empty"><span class="empty-icon">📋</span>No entries yet.<br>Start logging from the Log tab.</div>';
+}
+
+// ── Summary ──────────────────────────────────────────────────
+function inP(d) {
+  const dt  = new Date(d + 'T00:00:00');
+  const now = new Date();
+  if (per === 'all') return true;
+  if (per === 'month') return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear();
+  const wa = new Date(now); wa.setDate(now.getDate() - 6); return dt >= wa;
+}
+function sP(p) {
+  per = p;
+  ['week', 'month', 'all'].forEach(x =>
+    document.getElementById('pb-' + x).className = 'chip' + (x === p ? ' on' : '')
+  );
+  rS();
+}
+function rS() {
+  const fl = S.entries.filter(e => inP(e.date));
+  const tH = fl.filter(e => e.type === 'hours').reduce((s, e) => s + e.hours, 0);
+  const tA = fl.filter(e => e.type === 'advance').reduce((s, e) => s + e.amount, 0);
+  const tT = fl.filter(e => e.type === 'trip').length;
+
+  // Format total hours as "Xh Ym"
+  const totalMins = Math.round(tH * 60);
+  const hh = Math.floor(totalMins / 60);
+  const hm = totalMins % 60;
+  document.getElementById('sh').textContent      = tH === 0 ? '0' : (hh > 0 ? hh + (hm > 0 ? '.' + hm : '') : hm + 'm');
+  document.getElementById('sh-unit').textContent = hh >= 1 ? 'hrs' : 'min';
+  document.getElementById('sa').textContent      = '₹' + Math.round(tA).toLocaleString('en-IN');
+  document.getElementById('st').textContent      = tT;
+
+  document.getElementById('slist').innerHTML = fl.length
+    ? groupedHTML(fl)
+    : '<div class="empty"><span class="empty-icon">📊</span>No entries for this period.</div>';
+}
+
+// ── Settings ─────────────────────────────────────────────────
+function updateDataCount() {
+  const n = S.entries.length;
+  document.getElementById('data-count').textContent =
+    n + (n === 1 ? ' entry' : ' entries') + ' saved';
+}
+function saveSett() {
+  const n = document.getElementById('dname-inp').value.trim();
+  if (!n) { toast('Please enter a name'); return; }
+  S.driverName = n;
+  persist();
+  document.getElementById('hdr-driver').textContent = n;
+  toast('Name saved ✓');
+}
+function clearAll() {
+  if (!confirm('Delete ALL entries? This cannot be undone.')) return;
+  S.entries = [];
+  persist();
+  goTo('log');
+  toast('All data cleared');
+}
+
+load();
+</script>
+</body>
+</html>
